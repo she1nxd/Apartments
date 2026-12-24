@@ -130,13 +130,15 @@
   </dialog>
 
   <dialog id="ownerModal">
-    <form id="ownerAuthForm">
+    <form id="ownerAuthForm" autocomplete="on">
       <div class="modal-heading">
         <div><p class="eyebrow">ADMIN</p><h2 data-i18n="ownerAuth">Owner sign in</h2></div>
         <button id="closeOwnerModal" class="icon-button" type="button" aria-label="Close">×</button>
       </div>
-      <label><span data-i18n="ownerEmail">Email</span><input id="ownerEmail" type="email" autocomplete="username" required></label>
-      <label><span data-i18n="ownerPassword">Password</span><input id="ownerPassword" type="password" autocomplete="current-password" required></label>
+      <label><span data-i18n="ownerEmail">Email</span><input id="ownerEmail" name="username" type="email" autocomplete="username" required></label>
+      <label><span data-i18n="ownerPassword">Password</span><input id="ownerPassword" name="password" type="password" autocomplete="current-password" required></label>
+      <label class="remember-login"><input id="rememberLogin" type="checkbox"><span data-i18n="rememberLogin">Keep me signed in on this device</span></label>
+      <p class="password-manager-note" data-i18n="passwordManagerNote">Your browser may offer to save or fill these credentials.</p>
       <p id="ownerAuthError" class="form-error" role="alert" hidden></p>
       <div class="modal-actions"><button class="button primary" type="submit" data-i18n="signIn">Sign in</button></div>
     </form>

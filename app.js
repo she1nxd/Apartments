@@ -2,6 +2,8 @@ const STORAGE_KEY = "apartment-links-listings";
 const LANGUAGE_KEY = "apartment-links-language";
 const PERSONAL_KEY = "apartment-links-personal-state";
 const LEGACY_IMPORT_KEY = "apartment-links-shared-imported";
+const REMEMBER_LOGIN_KEY = "apartment-links-remember-login";
+let rememberAdminLogin = localStorage.getItem(REMEMBER_LOGIN_KEY) !== "false";
 const state = {
   listings: [], personal: loadPersonalState(), legacyListings: loadLegacyListings(),
   filter: "all", sizes: [], areaMin: null, areaMax: null, search: "",
@@ -31,7 +33,9 @@ const translations = {
     openMapy:"Open in Mapy.cz", editListing:"Edit", editApartment:"Edit apartment", saveChanges:"Save changes",
     additionalInfo:"Additional information (optional)", cancel:"Cancel", saveApartment:"Save apartment",
     ownerSignIn:"Owner sign in", signOut:"Sign out", ownerAuth:"Owner sign in", ownerEmail:"Email",
-    ownerPassword:"Password", signIn:"Sign in", importLegacy:"Import apartments from this browser",
+    ownerPassword:"Password", rememberLogin:"Keep me signed in on this device",
+    passwordManagerNote:"Your browser may offer to save or fill these credentials.",
+    signIn:"Sign in", importLegacy:"Import apartments from this browser",
     searchPlaceholder:"Search location or name", comments:"Comments", addComment:"Add a comment",
     postComment:"Post comment", viewedLabel:"Viewed", unviewed:"UNVIEWED",
     markViewed:"Mark viewed", viewListing:"View listing", noNotes:"No notes added.",
@@ -47,7 +51,9 @@ const translations = {
     openMapy:"Открыть на Mapy.cz", editListing:"Изменить", editApartment:"Изменить квартиру", saveChanges:"Сохранить изменения",
     additionalInfo:"Дополнительная информация (необязательно)", cancel:"Отмена", saveApartment:"Сохранить",
     ownerSignIn:"Вход владельца", signOut:"Выйти", ownerAuth:"Вход владельца", ownerEmail:"Эл. почта",
-    ownerPassword:"Пароль", signIn:"Войти", importLegacy:"Импортировать квартиры из этого браузера",
+    ownerPassword:"Пароль", rememberLogin:"Не выходить из аккаунта на этом устройстве",
+    passwordManagerNote:"Браузер может предложить сохранить или подставить эти данные.",
+    signIn:"Войти", importLegacy:"Импортировать квартиры из этого браузера",
     searchPlaceholder:"Поиск по адресу или названию", comments:"Комментарии", addComment:"Добавить комментарий",
     postComment:"Опубликовать", viewedLabel:"Просмотрено", unviewed:"НЕ ПРОСМОТРЕНО",
     markViewed:"Отметить просмотренным", viewListing:"Открыть объявление", noNotes:"Нет дополнительных заметок.",
@@ -63,7 +69,9 @@ const translations = {
     openMapy:"Відкрити на Mapy.cz", editListing:"Змінити", editApartment:"Змінити квартиру", saveChanges:"Зберегти зміни",
     additionalInfo:"Додаткова інформація (необов’язково)", cancel:"Скасувати", saveApartment:"Зберегти",
     ownerSignIn:"Вхід власника", signOut:"Вийти", ownerAuth:"Вхід власника", ownerEmail:"Ел. пошта",
-    ownerPassword:"Пароль", signIn:"Увійти", importLegacy:"Імпортувати квартири з цього браузера",
+    ownerPassword:"Пароль", rememberLogin:"Не виходити з облікового запису на цьому пристрої",
+    passwordManagerNote:"Браузер може запропонувати зберегти або підставити ці дані.",
+    signIn:"Увійти", importLegacy:"Імпортувати квартири з цього браузера",
     searchPlaceholder:"Пошук за адресою або назвою", comments:"Коментарі", addComment:"Додати коментар",
     postComment:"Опублікувати", viewedLabel:"Переглянуто", unviewed:"НЕ ПЕРЕГЛЯНУТО",
     markViewed:"Позначити переглянутим", viewListing:"Відкрити оголошення", noNotes:"Додаткових нотаток немає.",
@@ -91,6 +99,21 @@ function loadPersonalState() {
 function savePersonalState() {
   localStorage.setItem(PERSONAL_KEY, JSON.stringify(state.personal));
 }
+const authSessionStorage = {
+  getItem(key) {
+    return localStorage.getItem(key) ?? sessionStorage.getItem(key);
+  },
+  setItem(key, value) {
+    const activeStorage = rememberAdminLogin ? localStorage : sessionStorage;
+    const otherStorage = rememberAdminLogin ? sessionStorage : localStorage;
+    activeStorage.setItem(key, value);
+    otherStorage.removeItem(key);
+  },
+  removeItem(key) {
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  }
+};
 function setStatus(message = "", isError = false) {
   const status = $("appStatus");
   $("statusMessage").textContent = message;
@@ -120,6 +143,20 @@ function getImportProgress() {
 }
 function saveImportProgress(progress) {
   localStorage.setItem(LEGACY_IMPORT_KEY, JSON.stringify(progress));
+}
+async function syncAdminStatus(session) {
+  state.isAdmin = false;
+  if (session?.user) {
+    try {
+      const { data, error } = await state.client.rpc("is_site_admin");
+      if (error) throw error;
+      state.isAdmin = data === true;
+    } catch (error) {
+      setStatus(`Could not check admin access: ${error.message}`, true);
+    }
+  }
+  updateOwnerControls();
+  render();
 }
 function personalValue(listing, key) {
   const saved = state.personal[listing.id];
@@ -583,16 +620,14 @@ document.querySelectorAll(".filter").forEach((button) => {
 $("ownerAuthForm").onsubmit = async (event) => {
   event.preventDefault();
   $("ownerAuthError").hidden = true;
+  rememberAdminLogin = $("rememberLogin").checked;
+  localStorage.setItem(REMEMBER_LOGIN_KEY, String(rememberAdminLogin));
   try {
-    const { data, error } = await state.client.auth.signInWithPassword({
+    const { error } = await state.client.auth.signInWithPassword({
       email: $("ownerEmail").value.trim(),
       password: $("ownerPassword").value
     });
     if (error) throw error;
-    if (data.user.id !== window.APARTMENT_DB_CONFIG.adminUserId) {
-      await state.client.auth.signOut();
-      throw new Error("This account is not configured as the site owner.");
-    }
     $("ownerPassword").value = "";
     $("ownerModal").close();
   } catch (error) {
@@ -726,16 +761,16 @@ async function initializeSharedApp() {
   }
 
   try {
-    state.client = window.supabase.createClient(config.url, config.anonKey);
+    $("rememberLogin").checked = rememberAdminLogin;
+    state.client = window.supabase.createClient(config.url, config.anonKey, {
+      auth: { storage: authSessionStorage, persistSession: true, autoRefreshToken: true }
+    });
     const { data, error } = await state.client.auth.getSession();
     if (error) throw error;
-    state.isAdmin = Boolean(data.session?.user?.id && data.session.user.id === config.adminUserId);
+    await syncAdminStatus(data.session);
     state.client.auth.onAuthStateChange((_event, session) => {
-      state.isAdmin = Boolean(session?.user?.id && session.user.id === config.adminUserId);
-      updateOwnerControls();
-      render();
+      void syncAdminStatus(session);
     });
-    updateOwnerControls();
     setStatus("Loading shared apartments…");
     await refreshListings();
     setStatus("");
