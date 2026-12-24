@@ -25,8 +25,15 @@ if (Number.isFinite(storedMapHeight) && storedMapHeight >= 220) {
 
 const translations = {
   en: {
-    addApartment:"Add apartment", shortlist:"YOUR SHORTLIST", headline:"Find your next place.",
+    addApartment:"Add apartment", shortlist:"YOUR SHORTLIST",
     totalSaved:"Total saved", viewed:"Viewed", favorites:"Favorites", all:"All",
+    hideFilters:"Hide filters", showFilters:"Show filters", filterApartments:"Filter apartments",
+    floorArea:"Floor area", minArea:"Min m²", maxArea:"Max m²",
+    minimumArea:"Minimum square meters", maximumArea:"Maximum square meters",
+    atypical:"Atypical", room:"Room",
+    comments:"Comments", discussion:"DISCUSSION", noComments:"No comments yet.",
+    commentPlaceholder:"Share information or ask a question...",
+    map:"Map", showMap:"Show map", mapView:"MAP VIEW",
     allSizes:"All sizes", newApartment:"NEW APARTMENT", addToShortlist:"Add to your shortlist",
     listingName:"Listing name (optional)", address:"Address", monthlyRent:"Monthly rent (CZK)",
     apartmentSize:"Apartment size", listingUrl:"Listing URL",
@@ -43,8 +50,15 @@ const translations = {
     noApartments:"No apartments saved yet", addStart:"Add a listing to start your shortlist."
   },
   ru: {
-    addApartment:"Добавить квартиру", shortlist:"ВАШ СПИСОК", headline:"Найдите своё следующее жильё.",
+    addApartment:"Добавить квартиру", shortlist:"ВАШ СПИСОК",
     totalSaved:"Всего", viewed:"Просмотрено", favorites:"Избранное", all:"Все",
+    hideFilters:"Скрыть фильтры", showFilters:"Показать фильтры", filterApartments:"Фильтры квартир",
+    floorArea:"Площадь", minArea:"Мин. м²", maxArea:"Макс. м²",
+    minimumArea:"Минимальная площадь в квадратных метрах", maximumArea:"Максимальная площадь в квадратных метрах",
+    atypical:"Нестандартная планировка", room:"Комната",
+    comments:"Комментарии", discussion:"ОБСУЖДЕНИЕ", noComments:"Пока нет комментариев.",
+    commentPlaceholder:"Поделитесь информацией или задайте вопрос...",
+    map:"Карта", showMap:"Показать карту", mapView:"КАРТА",
     allSizes:"Все размеры", newApartment:"НОВАЯ КВАРТИРА", addToShortlist:"Добавить в список",
     listingName:"Название объявления (необязательно)", address:"Адрес", monthlyRent:"Ежемесячная аренда (CZK)",
     apartmentSize:"Размер квартиры", listingUrl:"Ссылка на объявление",
@@ -61,8 +75,15 @@ const translations = {
     noApartments:"Нет сохранённых квартир", addStart:"Добавьте объявление в свой список."
   },
   uk: {
-    addApartment:"Додати квартиру", shortlist:"ВАШ СПИСОК", headline:"Знайдіте наступне житло.",
+    addApartment:"Додати квартиру", shortlist:"ВАШ СПИСОК",
     totalSaved:"Усього", viewed:"Переглянуто", favorites:"Обране", all:"Усі",
+    hideFilters:"Приховати фільтри", showFilters:"Показати фільтри", filterApartments:"Фільтри квартир",
+    floorArea:"Площа", minArea:"Мін. м²", maxArea:"Макс. м²",
+    minimumArea:"Мінімальна площа у квадратних метрах", maximumArea:"Максимальна площа у квадратних метрах",
+    atypical:"Нестандартне планування", room:"Кімната",
+    comments:"Коментарі", discussion:"ОБГОВОРЕННЯ", noComments:"Коментарів ще немає.",
+    commentPlaceholder:"Поділіться інформацією або поставте запитання...",
+    map:"Мапа", showMap:"Показати мапу", mapView:"МАПА",
     allSizes:"Усі розміри", newApartment:"НОВА КВАРТИРА", addToShortlist:"Додати до списку",
     listingName:"Назва оголошення (необов’язково)", address:"Адреса", monthlyRent:"Щомісячна оренда (CZK)",
     apartmentSize:"Розмір квартири", listingUrl:"Посилання на оголошення",
@@ -352,12 +373,16 @@ function closeMapView() {
   document.body.classList.remove("map-open");
 }
 function filteredListings() {
-  const search = state.search.toLowerCase();
+  const normalizeSearch = (value) => value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase();
+  const search = normalizeSearch(state.search);
   return state.listings.filter((listing) => {
     const matchesSearch = !search ||
-      (listing.name || "").toLowerCase().includes(search) ||
-      listing.location.toLowerCase().includes(search) ||
-      (listing.notes || "").toLowerCase().includes(search);
+      normalizeSearch(listing.name || "").includes(search) ||
+      normalizeSearch(listing.location || "").includes(search) ||
+      normalizeSearch(listing.notes || "").includes(search);
     const matchesFilter = state.filter === "all" ||
       (state.filter === "favorite" && listing.favorite) ||
       (state.filter === "viewed" && listing.viewed);
@@ -381,6 +406,11 @@ function applyLanguage(language) {
     const key = element.dataset.i18nPlaceholder;
     if (copy[key]) element.placeholder = copy[key];
   });
+  document.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
+    const key = element.dataset.i18nAriaLabel;
+    if (copy[key]) element.setAttribute("aria-label", copy[key]);
+  });
+  $("toggleFilters").textContent = $("filterControls").hidden ? copy.showFilters : copy.hideFilters;
   localStorage.setItem(LANGUAGE_KEY, language);
   updateOwnerControls();
   render();
@@ -403,7 +433,7 @@ function render() {
     const deleteButton = fragment.querySelector(".delete-button");
 
     fragment.querySelector(".listing-title").textContent = listing.name || listing.location;
-    fragment.querySelector(".listing-location").textContent = `${listing.location} · ${listing.size || "Atypical"} · ${listing.area ? `${listing.area} m²` : ""}`;
+    fragment.querySelector(".listing-location").textContent = `${listing.location} · ${copy[listing.size] || listing.size || copy.atypical} · ${listing.area ? `${listing.area} m²` : ""}`;
     fragment.querySelector(".listing-price").textContent = listing.price ? formatRent(listing.price) : copy.priceNotSet;
     fragment.querySelector(".listing-domain").textContent = domainFromUrl(listing.url);
     fragment.querySelector(".listing-notes").textContent = listing.notes || copy.noNotes;
@@ -412,6 +442,8 @@ function render() {
     editButton.textContent = copy.editListing;
     editButton.hidden = !state.isAdmin;
     deleteButton.hidden = !state.isAdmin;
+    mapButton.querySelector("[data-i18n]").textContent = copy.map;
+    mapButton.setAttribute("aria-label", copy.showMap);
 
     if (listing.viewed) {
       status.textContent = copy.viewedLabel.toUpperCase();
@@ -427,6 +459,7 @@ function render() {
     }
 
     const comments = Array.isArray(listing.comments) ? listing.comments : [];
+    fragment.querySelector(".comments-button [data-i18n]").textContent = copy.comments;
     fragment.querySelector(".comment-count").textContent = comments.length;
 
     favorite.onclick = () => { setPersonalValue(listing, "favorite", !listing.favorite); render(); };
@@ -519,7 +552,11 @@ function renderComments() {
   if (!listing) return;
   const comments = Array.isArray(listing.comments) ? listing.comments : [];
   if (!comments.length) {
-    list.innerHTML = '<p class="comment-item">No comments yet.</p>';
+    const copy = translations[document.documentElement.lang] || translations.en;
+    const empty = document.createElement("p");
+    empty.className = "comment-item";
+    empty.textContent = copy.noComments;
+    list.appendChild(empty);
     return;
   }
   comments.forEach((comment) => {
@@ -607,6 +644,13 @@ $("clearSizeFilter").onclick = () => {
 $("areaMin").oninput = (event) => { state.areaMin = event.target.value ? Number(event.target.value) : null; render(); };
 $("areaMax").oninput = (event) => { state.areaMax = event.target.value ? Number(event.target.value) : null; render(); };
 $("languageSelect").onchange = (event) => applyLanguage(event.target.value);
+$("toggleFilters").onclick = () => {
+  const isHidden = !$("filterControls").hidden;
+  $("filterControls").hidden = isHidden;
+  $("toggleFilters").setAttribute("aria-expanded", String(!isHidden));
+  const copy = translations[document.documentElement.lang] || translations.en;
+  $("toggleFilters").textContent = isHidden ? copy.showFilters : copy.hideFilters;
+};
 
 document.querySelectorAll(".filter").forEach((button) => {
   button.onclick = () => {

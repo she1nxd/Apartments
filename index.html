@@ -34,7 +34,6 @@
     <section class="summary">
       <div>
         <p class="eyebrow" data-i18n="shortlist">YOUR SHORTLIST</p>
-        <h1 data-i18n="headline">Find your next place.</h1>
       </div>
       <div class="summary-stats">
         <div><strong id="totalCount">0</strong><span data-i18n="totalSaved">Total saved</span></div>
@@ -44,24 +43,28 @@
     </section>
 
     <section class="toolbar">
-      <label class="search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
-        <span class="sr-only">Search apartments</span>
-        <input id="searchInput" type="search" placeholder="Search location or name" data-i18n-placeholder="searchPlaceholder">
-      </label>
-      <div class="filters" role="group" aria-label="Filter apartments">
-        <button class="filter active" type="button" data-filter="all" data-i18n="all">All</button>
-        <button class="filter" type="button" data-filter="favorite" data-i18n="favorites">Favorites</button>
-        <button class="filter" type="button" data-filter="viewed" data-i18n="viewed">Viewed</button>
-      </div>
-      <div class="area-filter" role="group" aria-label="Floor area">
-        <input id="areaMin" type="number" min="0" placeholder="Min m²" aria-label="Minimum square meters">
-        <span>–</span>
-        <input id="areaMax" type="number" min="0" placeholder="Max m²" aria-label="Maximum square meters">
-      </div>
-      <fieldset class="size-filter">
-        <legend data-i18n="apartmentSize">Apartment size</legend>
-        <div class="size-options">
+      <button id="toggleFilters" class="filter-toggle" type="button" aria-expanded="true" aria-controls="filterControls" data-i18n="hideFilters">Hide filters</button>
+      <div id="filterControls" class="filter-controls">
+        <div class="filter-row">
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+            <span class="sr-only">Search apartments</span>
+            <input id="searchInput" type="search" placeholder="Search location or name" data-i18n-placeholder="searchPlaceholder">
+          </label>
+          <div class="filters" role="group" aria-label="Filter apartments" data-i18n-aria-label="filterApartments">
+            <button class="filter active" type="button" data-filter="all" data-i18n="all">All</button>
+            <button class="filter" type="button" data-filter="favorite" data-i18n="favorites">Favorites</button>
+            <button class="filter" type="button" data-filter="viewed" data-i18n="viewed">Viewed</button>
+          </div>
+          <div class="area-filter" role="group" aria-label="Floor area" data-i18n-aria-label="floorArea">
+            <input id="areaMin" type="number" min="0" placeholder="Min m²" aria-label="Minimum square meters" data-i18n-placeholder="minArea" data-i18n-aria-label="minimumArea">
+            <span>–</span>
+            <input id="areaMax" type="number" min="0" placeholder="Max m²" aria-label="Maximum square meters" data-i18n-placeholder="maxArea" data-i18n-aria-label="maximumArea">
+          </div>
+        </div>
+        <fieldset class="size-filter">
+          <legend data-i18n="apartmentSize">Apartment size</legend>
+          <div class="size-options">
           <label class="size-option"><input type="checkbox" name="sizeFilter" value="1+kk"><span>1+kk</span></label>
           <label class="size-option"><input type="checkbox" name="sizeFilter" value="1+1"><span>1+1</span></label>
           <label class="size-option"><input type="checkbox" name="sizeFilter" value="2+kk"><span>2+kk</span></label>
@@ -73,11 +76,12 @@
           <label class="size-option"><input type="checkbox" name="sizeFilter" value="5+kk"><span>5+kk</span></label>
           <label class="size-option"><input type="checkbox" name="sizeFilter" value="5+1"><span>5+1</span></label>
           <label class="size-option"><input type="checkbox" name="sizeFilter" value="6+"><span>6+</span></label>
-          <label class="size-option"><input type="checkbox" name="sizeFilter" value="atypical"><span>Atypical</span></label>
-          <label class="size-option"><input type="checkbox" name="sizeFilter" value="room"><span>Room</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="atypical"><span data-i18n="atypical">Atypical</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="room"><span data-i18n="room">Room</span></label>
           <button id="clearSizeFilter" class="clear-size-filter" type="button" data-i18n="allSizes">All sizes</button>
-        </div>
-      </fieldset>
+          </div>
+        </fieldset>
+      </div>
     </section>
 
     <section id="apartmentGrid" class="apartment-grid" aria-live="polite"></section>
@@ -90,7 +94,7 @@
   <section id="mapDock" class="map-dock" aria-label="Apartment map" hidden>
     <button id="mapResizeHandle" class="map-resize-handle" type="button" aria-label="Resize map sidebar" title="Drag to resize"></button>
     <div class="map-dock-heading">
-      <div><p class="eyebrow">MAP VIEW</p><strong id="mapDockTitle">Apartment location</strong></div>
+      <div><p class="eyebrow" data-i18n="mapView">MAP VIEW</p><strong id="mapDockTitle">Apartment location</strong></div>
       <a id="mapyExternalLink" class="mapy-external-link" target="_blank" rel="noopener noreferrer" data-i18n="openMapy">Open in Mapy.cz</a>
       <button id="closeMap" class="icon-button" type="button" aria-label="Close map">×</button>
     </div>
@@ -115,7 +119,7 @@
             <option value="3+kk">3+kk</option><option value="3+1">3+1</option>
             <option value="4+kk">4+kk</option><option value="4+1">4+1</option>
             <option value="5+kk">5+kk</option><option value="5+1">5+1</option>
-            <option value="6+">6+</option><option value="atypical">Atypical</option><option value="room">Room</option>
+            <option value="6+">6+</option><option value="atypical" data-i18n="atypical">Atypical</option><option value="room" data-i18n="room">Room</option>
           </select>
         </label>
       </div>
@@ -167,21 +171,21 @@
           Mark viewed
         </button>
         <a class="open-link" target="_blank" rel="noopener noreferrer">View listing<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
-        <button class="map-button" type="button" aria-label="Show map">Map</button>
+        <button class="map-button" type="button" aria-label="Show map" data-i18n-aria-label="showMap"><span data-i18n="map">Map</span></button>
         <button class="delete-button" type="button" aria-label="Delete apartment">×</button>
       </div>
-      <button class="comments-button" type="button">Comments <span class="comment-count">0</span></button>
+      <button class="comments-button" type="button"><span data-i18n="comments">Comments</span> <span class="comment-count">0</span></button>
     </article>
   </template>
 
   <dialog id="commentsModal">
     <form id="commentsForm">
       <div class="modal-heading">
-        <div><p class="eyebrow">DISCUSSION</p><h2 data-i18n="comments">Comments</h2></div>
+        <div><p class="eyebrow" data-i18n="discussion">DISCUSSION</p><h2 data-i18n="comments">Comments</h2></div>
         <button id="closeComments" class="icon-button" type="button" aria-label="Close">×</button>
       </div>
       <div id="commentsList" class="comments-list"></div>
-      <label><span data-i18n="addComment">Add a comment</span><textarea id="commentText" rows="3" maxlength="1000" required placeholder="Share information or ask a question..."></textarea></label>
+      <label><span data-i18n="addComment">Add a comment</span><textarea id="commentText" rows="3" maxlength="1000" required placeholder="Share information or ask a question..." data-i18n-placeholder="commentPlaceholder"></textarea></label>
       <div class="modal-actions"><button class="button primary" type="submit" data-i18n="postComment">Post comment</button></div>
     </form>
   </dialog>
