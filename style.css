@@ -83,6 +83,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .listing-domain { max-width:120px; color:#99988f; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .listing-notes { min-height:39px; margin:12px 0 0; color:#686b62; font-size:12px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .card-actions { display:grid; grid-template-columns:1fr auto auto 34px; align-items:center; min-height:53px; border-top:1px solid #ebe7dc; }
+.card-actions [hidden] { display:none; }
 .view-button,.open-link,.delete-button,.map-button { height:52px; border:0; background:transparent; }
 .map-button { padding:0 8px; color:var(--green); font-size:12px; font-weight:800; }
 .map-dock { position:fixed; z-index:20; top:76px; right:0; bottom:0; display:flex; flex-direction:column; width:var(--map-width,min(440px,42vw)); min-width:280px; max-width:65vw; border-left:1px solid var(--line); background:var(--card); box-shadow:-16px 0 40px rgba(32,35,30,.13); }
@@ -124,6 +125,7 @@ body.map-open main { width:calc(100vw - var(--map-width,min(440px,42vw)) - 48px)
 dialog { width:min(560px,calc(100% - 32px)); max-height:calc(100dvh - 24px); overflow-y:auto; border:1px solid var(--line); border-radius:18px; padding:0; background:var(--card); color:var(--ink); box-shadow:0 30px 100px rgba(32,35,30,.24); }
 dialog::backdrop { background:rgba(32,35,30,.42); backdrop-filter:blur(4px); }
 dialog form { padding:24px; }
+.optional-fields-note { margin:-8px 0 16px; color:var(--muted); font-size:12px; }
 .modal-heading { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; }
 .modal-heading h2 { margin:0; font:700 27px var(--font-family); }
 .icon-button { width:36px; height:36px; border:0; border-radius:50%; background:#f0ede3; color:var(--muted); font-size:24px; line-height:1; }

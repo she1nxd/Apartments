@@ -31,6 +31,12 @@ const translations = {
     floorArea:"Floor area", minArea:"Min m²", maxArea:"Max m²",
     minimumArea:"Minimum square meters", maximumArea:"Maximum square meters",
     atypical:"Atypical", room:"Room",
+    allFieldsOptional:"Every field is optional, but fill at least one.",
+    atLeastOneField:"Please fill at least one field.", selectSize:"Choose size (optional)",
+    unnamedApartment:"Apartment listing", noDetails:"Details not provided",
+    noFloorSize:"No floor size added",
+    urlMustBeWebAddress:"Enter a web address using http:// or https://.",
+    liveUpdatesUnavailable:"Live updates disconnected. Reload to see the latest apartments.",
     comments:"Comments", discussion:"DISCUSSION", noComments:"No comments yet.",
     commentPlaceholder:"Share information or ask a question...",
     map:"Map", showMap:"Show map", mapView:"MAP VIEW",
@@ -46,7 +52,7 @@ const translations = {
     searchPlaceholder:"Search location or name", comments:"Comments", addComment:"Add a comment",
     postComment:"Post comment", viewedLabel:"Viewed", unviewed:"UNVIEWED",
     markViewed:"Mark viewed", viewListing:"View listing", noNotes:"No notes added.",
-    priceNotSet:"Price not set", noMatches:"No matches found", tryFilter:"Try a different search or filter.",
+    priceNotSet:"No price added", noMatches:"No matches found", tryFilter:"Try a different search or filter.",
     noApartments:"No apartments saved yet", addStart:"Add a listing to start your shortlist."
   },
   ru: {
@@ -56,6 +62,12 @@ const translations = {
     floorArea:"Площадь", minArea:"Мин. м²", maxArea:"Макс. м²",
     minimumArea:"Минимальная площадь в квадратных метрах", maximumArea:"Максимальная площадь в квадратных метрах",
     atypical:"Нестандартная планировка", room:"Комната",
+    allFieldsOptional:"Все поля необязательны, но заполните хотя бы одно.",
+    atLeastOneField:"Заполните хотя бы одно поле.", selectSize:"Выберите размер (необязательно)",
+    unnamedApartment:"Объявление о квартире", noDetails:"Данные не указаны",
+    noFloorSize:"Площадь не указана",
+    urlMustBeWebAddress:"Введите веб-адрес, начинающийся с http:// или https://.",
+    liveUpdatesUnavailable:"Связь с обновлениями потеряна. Перезагрузите страницу, чтобы увидеть последние объявления.",
     comments:"Комментарии", discussion:"ОБСУЖДЕНИЕ", noComments:"Пока нет комментариев.",
     commentPlaceholder:"Поделитесь информацией или задайте вопрос...",
     map:"Карта", showMap:"Показать карту", mapView:"КАРТА",
@@ -81,6 +93,12 @@ const translations = {
     floorArea:"Площа", minArea:"Мін. м²", maxArea:"Макс. м²",
     minimumArea:"Мінімальна площа у квадратних метрах", maximumArea:"Максимальна площа у квадратних метрах",
     atypical:"Нестандартне планування", room:"Кімната",
+    allFieldsOptional:"Усі поля необов’язкові, але заповніть хоча б одне.",
+    atLeastOneField:"Заповніть хоча б одне поле.", selectSize:"Виберіть розмір (необов’язково)",
+    unnamedApartment:"Оголошення про квартиру", noDetails:"Дані не вказані",
+    noFloorSize:"Площу не вказано",
+    urlMustBeWebAddress:"Введіть вебадресу, що починається з http:// або https://.",
+    liveUpdatesUnavailable:"Зв’язок з оновленнями втрачено. Перезавантажте сторінку, щоб побачити останні оголошення.",
     comments:"Коментарі", discussion:"ОБГОВОРЕННЯ", noComments:"Коментарів ще немає.",
     commentPlaceholder:"Поділіться інформацією або поставте запитання...",
     map:"Мапа", showMap:"Показати мапу", mapView:"МАПА",
@@ -216,21 +234,61 @@ async function refreshListings() {
   });
   state.listings = rows.map((row) => ({
     ...row,
-    price: String(row.price),
-    area: String(row.area),
+    price: row.price === null || row.price === undefined ? null : String(row.price),
+    area: row.area === null || row.area === undefined ? null : String(row.area),
     favorite: personalValue(row, "favorite"),
     viewed: personalValue(row, "viewed"),
     comments: commentsByApartment.get(row.id) || []
   }));
   render();
 }
+function subscribeToApartmentChanges() {
+  state.client
+    .channel("apartment-list-live-updates")
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "apartments"
+    }, () => {
+      refreshListings().catch((error) => {
+        setStatus(`Could not refresh shared apartments: ${error.message}`, true);
+      });
+    })
+    .subscribe((status, error) => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        const copy = translations[document.documentElement.lang] || translations.en;
+        setStatus(`${copy.liveUpdatesUnavailable}${error?.message ? ` (${error.message})` : ""}`, true);
+      }
+    });
+}
 function domainFromUrl(url) {
+  if (!url) return "";
   try { return new URL(url).hostname.replace(/^www\./, ""); }
   catch { return "Listing"; }
+}
+function normalizeListingUrl(value) {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  const withProtocol = /^[a-z][a-z\d+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  let parsed;
+  try {
+    parsed = new URL(withProtocol);
+  } catch {
+    throw new Error((translations[document.documentElement.lang] || translations.en).urlMustBeWebAddress);
+  }
+  if (!["http:", "https:"].includes(parsed.protocol)) {
+    throw new Error((translations[document.documentElement.lang] || translations.en).urlMustBeWebAddress);
+  }
+  return parsed.href;
 }
 function formatRent(value) {
   const number = Number(value);
   return Number.isFinite(number) ? `${number.toLocaleString("cs-CZ")} CZK` : `${value} CZK`;
+}
+function hasDisplayValue(value) {
+  if (value === null || value === undefined) return false;
+  const text = String(value).trim();
+  return text !== "" && text.toLowerCase() !== "null";
 }
 async function lookupLocation(location, signal) {
   const language = ["en", "ru", "uk"].includes(document.documentElement.lang)
@@ -388,8 +446,9 @@ function filteredListings() {
       (state.filter === "viewed" && listing.viewed);
     const matchesSize = state.sizes.length === 0 || state.sizes.includes(listing.size);
     const area = Number(listing.area);
-    const matchesMin = !state.areaMin || area >= state.areaMin;
-    const matchesMax = !state.areaMax || area <= state.areaMax;
+    const hasArea = hasDisplayValue(listing.area);
+    const matchesMin = !state.areaMin || (hasArea && area >= state.areaMin);
+    const matchesMax = !state.areaMax || (hasArea && area <= state.areaMax);
     return matchesSearch && matchesFilter && matchesSize && matchesMin && matchesMax;
   });
 }
@@ -432,13 +491,21 @@ function render() {
     const editButton = fragment.querySelector(".edit-button");
     const deleteButton = fragment.querySelector(".delete-button");
 
-    fragment.querySelector(".listing-title").textContent = listing.name || listing.location;
-    fragment.querySelector(".listing-location").textContent = `${listing.location} · ${copy[listing.size] || listing.size || copy.atypical} · ${listing.area ? `${listing.area} m²` : ""}`;
-    fragment.querySelector(".listing-price").textContent = listing.price ? formatRent(listing.price) : copy.priceNotSet;
+    fragment.querySelector(".listing-title").textContent = listing.name || listing.location || copy.unnamedApartment;
+    const details = [
+      listing.name ? listing.location : "",
+      listing.size ? copy[listing.size] || listing.size : "",
+      hasDisplayValue(listing.area) ? `${listing.area} m²` : copy.noFloorSize
+    ].filter(Boolean);
+    fragment.querySelector(".listing-location").textContent = details.join(" · ") || copy.noDetails;
+    fragment.querySelector(".listing-price").textContent = hasDisplayValue(listing.price) ? formatRent(listing.price) : copy.priceNotSet;
     fragment.querySelector(".listing-domain").textContent = domainFromUrl(listing.url);
+    fragment.querySelector(".listing-domain").hidden = !listing.url;
     fragment.querySelector(".listing-notes").textContent = listing.notes || copy.noNotes;
     fragment.querySelector(".open-link").childNodes[0].textContent = `${copy.viewListing} `;
     fragment.querySelector(".open-link").href = listing.url;
+    fragment.querySelector(".open-link").hidden = !listing.url;
+    mapButton.hidden = !listing.location;
     editButton.textContent = copy.editListing;
     editButton.hidden = !state.isAdmin;
     deleteButton.hidden = !state.isAdmin;
@@ -523,9 +590,9 @@ function openModal(listing = null) {
   $("apartmentId").value = listing?.id || "";
   $("listingName").value = listing?.name || "";
   $("listingLocation").value = listing?.location || "";
-  $("listingPrice").value = listing?.price || "";
-  $("listingSize").value = listing?.size || "1+kk";
-  $("listingArea").value = listing?.area || "";
+  $("listingPrice").value = listing?.price ?? "";
+  $("listingSize").value = listing?.size || "";
+  $("listingArea").value = listing?.area ?? "";
   $("listingUrl").value = listing?.url || "";
   $("listingNotes").value = listing?.notes || "";
   $("apartmentDialogEyebrow").textContent = listing ? copy.editApartment.toUpperCase() : copy.newApartment;
@@ -569,7 +636,7 @@ function renderComments() {
   });
 }
 
-$("openModal").onclick = openModal;
+$("openModal").onclick = () => openModal();
 $("ownerButton").onclick = async () => {
   if (!state.client) {
     setStatus("The shared database is not configured yet.", true);
@@ -685,15 +752,31 @@ $("apartmentForm").onsubmit = async (event) => {
   const id = $("apartmentId").value;
   const existing = state.listings.find((item) => item.id === id);
   if (existing && !state.isAdmin) return;
+  let url;
+  try {
+    url = normalizeListingUrl($("listingUrl").value);
+  } catch (error) {
+    setStatus(error.message, true);
+    return;
+  }
   const listing = {
     name: $("listingName").value.trim(),
-    location: $("listingLocation").value.trim(),
-    price: Number($("listingPrice").value),
-    size: $("listingSize").value,
-    area: Number($("listingArea").value),
-    url: $("listingUrl").value.trim(),
+    location: $("listingLocation").value.trim() || null,
+    price: $("listingPrice").value.trim() ? Number($("listingPrice").value) : null,
+    size: $("listingSize").value || null,
+    area: $("listingArea").value.trim() ? Number($("listingArea").value) : null,
+    url,
     notes: $("listingNotes").value.trim()
   };
+  const hasAnyField = Boolean(
+    listing.name || listing.location || listing.price !== null ||
+    listing.size || listing.area !== null || listing.url || listing.notes
+  );
+  if (!hasAnyField) {
+    const copy = translations[document.documentElement.lang] || translations.en;
+    setStatus(copy.atLeastOneField, true);
+    return;
+  }
   try {
     const result = existing
       ? await state.client.from("apartments").update(listing).eq("id", id)
@@ -816,6 +899,7 @@ async function initializeSharedApp() {
       void syncAdminStatus(session);
     });
     setStatus("Loading shared apartments…");
+    subscribeToApartmentChanges();
     await refreshListings();
     setStatus("");
   } catch (error) {

@@ -108,12 +108,14 @@
         <button id="closeModal" class="icon-button" type="button" aria-label="Close">×</button>
       </div>
       <input id="apartmentId" type="hidden">
+      <p class="optional-fields-note" data-i18n="allFieldsOptional">Every field is optional, but fill at least one.</p>
       <label><span data-i18n="listingName">Listing name (optional)</span><input id="listingName" maxlength="200" placeholder="e.g. Sunny studio near the park"></label>
-      <label><span data-i18n="address">Address</span><input id="listingLocation" maxlength="300" required placeholder="Address or neighborhood"></label>
+      <label><span data-i18n="address">Address</span><input id="listingLocation" maxlength="300" placeholder="Address or neighborhood"></label>
       <div class="form-row">
-        <label><span data-i18n="monthlyRent">Monthly rent (CZK)</span><input id="listingPrice" type="number" min="0" required placeholder="25 000"></label>
+        <label><span data-i18n="monthlyRent">Monthly rent (CZK)</span><input id="listingPrice" type="number" min="0" placeholder="25 000"></label>
         <label class="apartment-size-input"><span data-i18n="apartmentSize">Apartment size</span>
-          <select id="listingSize" required>
+          <select id="listingSize">
+            <option value="" data-i18n="selectSize">Choose size (optional)</option>
             <option value="1+kk">1+kk</option><option value="1+1">1+1</option>
             <option value="2+kk">2+kk</option><option value="2+1">2+1</option>
             <option value="3+kk">3+kk</option><option value="3+1">3+1</option>
@@ -123,8 +125,8 @@
           </select>
         </label>
       </div>
-      <label><span>Floor area (m²)</span><input id="listingArea" type="number" min="1" required placeholder="48"></label>
-      <label><span data-i18n="listingUrl">Listing URL</span><input id="listingUrl" type="url" required placeholder="https://"></label>
+      <label><span>Floor area (m²)</span><input id="listingArea" type="number" min="1" placeholder="48"></label>
+      <label><span data-i18n="listingUrl">Listing URL</span><input id="listingUrl" type="text" inputmode="url" autocomplete="url" maxlength="2048" placeholder="example.com/listing"></label>
       <label><span data-i18n="additionalInfo">Additional information (optional)</span><textarea id="listingNotes" maxlength="3000" rows="3" placeholder="Pet friendly, utilities, viewings..."></textarea></label>
       <div class="modal-actions">
         <button id="cancelModal" class="button secondary" type="button" data-i18n="cancel">Cancel</button>

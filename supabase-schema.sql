@@ -1,14 +1,44 @@
 create table if not exists public.apartments (
   id uuid primary key default gen_random_uuid(),
   name text not null default '' check (char_length(name) <= 200),
-  location text not null check (char_length(location) between 1 and 300),
-  price numeric not null check (price between 0 and 100000000),
-  size text not null check (size in ('1+kk', '1+1', '2+kk', '2+1', '3+kk', '3+1', '4+kk', '4+1', '5+kk', '5+1', '6+', 'atypical', 'room')),
-  area numeric not null check (area between 1 and 100000),
-  url text not null check (url ~* '^https?://'),
+  location text check (char_length(location) between 1 and 300),
+  price numeric check (price between 0 and 100000000),
+  size text check (size in ('1+kk', '1+1', '2+kk', '2+1', '3+kk', '3+1', '4+kk', '4+1', '5+kk', '5+1', '6+', 'atypical', 'room')),
+  area numeric check (area between 1 and 100000),
+  url text not null default '' check (url = '' or url ~* '^https?://'),
   notes text not null default '' check (char_length(notes) <= 3000),
   created_at timestamptz not null default now()
 );
+
+alter table public.apartments
+  alter column location drop not null,
+  alter column price drop not null,
+  alter column size drop not null,
+  alter column area drop not null,
+  alter column url set default '';
+
+alter table public.apartments
+  drop constraint if exists apartments_url_check,
+  drop constraint if exists apartments_url_optional_check;
+
+alter table public.apartments
+  add constraint apartments_url_optional_check
+  check (url = '' or url ~* '^https?://');
+
+alter table public.apartments
+  drop constraint if exists apartments_at_least_one_field_check;
+
+alter table public.apartments
+  add constraint apartments_at_least_one_field_check
+  check (
+    length(btrim(name)) > 0
+    or coalesce(length(btrim(location)), 0) > 0
+    or price is not null
+    or size is not null
+    or area is not null
+    or url <> ''
+    or length(btrim(notes)) > 0
+  ) not valid;
 
 create table if not exists public.comments (
   id uuid primary key default gen_random_uuid(),
@@ -81,3 +111,17 @@ create policy "Anyone can post a comment"
 grant select, insert on public.apartments to anon, authenticated;
 grant update, delete on public.apartments to authenticated;
 grant select, insert on public.comments to anon, authenticated;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'apartments'
+  ) then
+    execute 'alter publication supabase_realtime add table public.apartments';
+  end if;
+end
+$$;
