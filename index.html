@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3efe6">
+  <title>Apartment Links</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11M8 20v-7h8v7M8 13h8" /></svg>
+      </span>
+      <span>Apartment Links</span>
+    </a>
+    <div class="header-actions">
+      <label class="language-picker">
+        <span class="sr-only">Language</span>
+        <select id="languageSelect" aria-label="Choose language" title="Choose language">
+          <option value="en">English</option>
+          <option value="ru">Русский</option>
+          <option value="uk">Українська</option>
+        </select>
+      </label>
+      <button id="ownerButton" class="button secondary owner-button" type="button" data-i18n="ownerSignIn">Owner sign in</button>
+      <button id="openModal" class="add-button" type="button"><span aria-hidden="true">+</span><span data-i18n="addApartment">Add apartment</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="summary">
+      <div>
+        <p class="eyebrow" data-i18n="shortlist">YOUR SHORTLIST</p>
+        <h1 data-i18n="headline">Find your next place.</h1>
+      </div>
+      <div class="summary-stats">
+        <div><strong id="totalCount">0</strong><span data-i18n="totalSaved">Total saved</span></div>
+        <div><strong id="viewedCount">0</strong><span data-i18n="viewed">Viewed</span></div>
+        <div><strong id="favoriteCount">0</strong><span data-i18n="favorites">Favorites</span></div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+        <span class="sr-only">Search apartments</span>
+        <input id="searchInput" type="search" placeholder="Search location or name" data-i18n-placeholder="searchPlaceholder">
+      </label>
+      <div class="filters" role="group" aria-label="Filter apartments">
+        <button class="filter active" type="button" data-filter="all" data-i18n="all">All</button>
+        <button class="filter" type="button" data-filter="favorite" data-i18n="favorites">Favorites</button>
+        <button class="filter" type="button" data-filter="viewed" data-i18n="viewed">Viewed</button>
+      </div>
+      <div class="area-filter" role="group" aria-label="Floor area">
+        <input id="areaMin" type="number" min="0" placeholder="Min m²" aria-label="Minimum square meters">
+        <span>–</span>
+        <input id="areaMax" type="number" min="0" placeholder="Max m²" aria-label="Maximum square meters">
+      </div>
+      <fieldset class="size-filter">
+        <legend data-i18n="apartmentSize">Apartment size</legend>
+        <div class="size-options">
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="1+kk"><span>1+kk</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="1+1"><span>1+1</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="2+kk"><span>2+kk</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="2+1"><span>2+1</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="3+kk"><span>3+kk</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="3+1"><span>3+1</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="4+kk"><span>4+kk</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="4+1"><span>4+1</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="5+kk"><span>5+kk</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="5+1"><span>5+1</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="6+"><span>6+</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="atypical"><span>Atypical</span></label>
+          <label class="size-option"><input type="checkbox" name="sizeFilter" value="room"><span>Room</span></label>
+          <button id="clearSizeFilter" class="clear-size-filter" type="button" data-i18n="allSizes">All sizes</button>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="apartmentGrid" class="apartment-grid" aria-live="polite"></section>
+    <section id="appStatus" class="app-status" role="status" aria-live="polite" hidden>
+      <span id="statusMessage"></span>
+      <button id="importLegacyButton" class="button secondary" type="button" data-i18n="importLegacy" hidden>Import apartments from this browser</button>
+    </section>
+  </main>
+
+  <section id="mapDock" class="map-dock" aria-label="Apartment map" hidden>
+    <button id="mapResizeHandle" class="map-resize-handle" type="button" aria-label="Resize map sidebar" title="Drag to resize"></button>
+    <div class="map-dock-heading">
+      <div><p class="eyebrow">MAP VIEW</p><strong id="mapDockTitle">Apartment location</strong></div>
+      <a id="mapyExternalLink" class="mapy-external-link" target="_blank" rel="noopener noreferrer" data-i18n="openMapy">Open in Mapy.cz</a>
+      <button id="closeMap" class="icon-button" type="button" aria-label="Close map">×</button>
+    </div>
+    <div id="mapDockContent" class="map-dock-content"></div>
+  </section>
+
+  <dialog id="apartmentModal">
+    <form id="apartmentForm">
+      <div class="modal-heading">
+        <div><p id="apartmentDialogEyebrow" class="eyebrow" data-i18n="newApartment">NEW APARTMENT</p><h2 id="apartmentDialogTitle" data-i18n="addToShortlist">Add to your shortlist</h2></div>
+        <button id="closeModal" class="icon-button" type="button" aria-label="Close">×</button>
+      </div>
+      <input id="apartmentId" type="hidden">
+      <label><span data-i18n="listingName">Listing name (optional)</span><input id="listingName" maxlength="200" placeholder="e.g. Sunny studio near the park"></label>
+      <label><span data-i18n="address">Address</span><input id="listingLocation" maxlength="300" required placeholder="Address or neighborhood"></label>
+      <div class="form-row">
+        <label><span data-i18n="monthlyRent">Monthly rent (CZK)</span><input id="listingPrice" type="number" min="0" required placeholder="25 000"></label>
+        <label class="apartment-size-input"><span data-i18n="apartmentSize">Apartment size</span>
+          <select id="listingSize" required>
+            <option value="1+kk">1+kk</option><option value="1+1">1+1</option>
+            <option value="2+kk">2+kk</option><option value="2+1">2+1</option>
+            <option value="3+kk">3+kk</option><option value="3+1">3+1</option>
+            <option value="4+kk">4+kk</option><option value="4+1">4+1</option>
+            <option value="5+kk">5+kk</option><option value="5+1">5+1</option>
+            <option value="6+">6+</option><option value="atypical">Atypical</option><option value="room">Room</option>
+          </select>
+        </label>
+      </div>
+      <label><span>Floor area (m²)</span><input id="listingArea" type="number" min="1" required placeholder="48"></label>
+      <label><span data-i18n="listingUrl">Listing URL</span><input id="listingUrl" type="url" required placeholder="https://"></label>
+      <label><span data-i18n="additionalInfo">Additional information (optional)</span><textarea id="listingNotes" maxlength="3000" rows="3" placeholder="Pet friendly, utilities, viewings..."></textarea></label>
+      <div class="modal-actions">
+        <button id="cancelModal" class="button secondary" type="button" data-i18n="cancel">Cancel</button>
+        <button id="apartmentSubmit" class="button primary" type="submit" data-i18n="saveApartment">Save apartment</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="ownerModal">
+    <form id="ownerAuthForm">
+      <div class="modal-heading">
+        <div><p class="eyebrow">ADMIN</p><h2 data-i18n="ownerAuth">Owner sign in</h2></div>
+        <button id="closeOwnerModal" class="icon-button" type="button" aria-label="Close">×</button>
+      </div>
+      <label><span data-i18n="ownerEmail">Email</span><input id="ownerEmail" type="email" autocomplete="username" required></label>
+      <label><span data-i18n="ownerPassword">Password</span><input id="ownerPassword" type="password" autocomplete="current-password" required></label>
+      <p id="ownerAuthError" class="form-error" role="alert" hidden></p>
+      <div class="modal-actions"><button class="button primary" type="submit" data-i18n="signIn">Sign in</button></div>
+    </form>
+  </dialog>
+
+  <template id="cardTemplate">
+    <article class="apartment-card">
+      <div class="card-top">
+        <span class="listing-status">UNVIEWED</span>
+        <div class="card-tools">
+          <button class="edit-button" type="button" data-i18n="editListing">Edit</button>
+          <button class="favorite-button" type="button" aria-label="Add to favorites">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.2 13A5.1 5.1 0 0 1 12 6.3 5.1 5.1 0 0 1 19.8 13Z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="card-content">
+        <h2 class="listing-title"></h2>
+        <p class="listing-location"></p>
+        <div class="card-meta"><strong class="listing-price"></strong><span class="listing-domain"></span></div>
+        <p class="listing-notes"></p>
+      </div>
+      <div class="card-actions">
+        <button class="view-button" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+          Mark viewed
+        </button>
+        <a class="open-link" target="_blank" rel="noopener noreferrer">View listing<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
+        <button class="map-button" type="button" aria-label="Show map">Map</button>
+        <button class="delete-button" type="button" aria-label="Delete apartment">×</button>
+      </div>
+      <button class="comments-button" type="button">Comments <span class="comment-count">0</span></button>
+    </article>
+  </template>
+
+  <dialog id="commentsModal">
+    <form id="commentsForm">
+      <div class="modal-heading">
+        <div><p class="eyebrow">DISCUSSION</p><h2 data-i18n="comments">Comments</h2></div>
+        <button id="closeComments" class="icon-button" type="button" aria-label="Close">×</button>
+      </div>
+      <div id="commentsList" class="comments-list"></div>
+      <label><span data-i18n="addComment">Add a comment</span><textarea id="commentText" rows="3" maxlength="1000" required placeholder="Share information or ask a question..."></textarea></label>
+      <div class="modal-actions"><button class="button primary" type="submit" data-i18n="postComment">Post comment</button></div>
+    </form>
+  </dialog>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
