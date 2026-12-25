@@ -63,7 +63,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .app-status[hidden] { display:none; }
 .app-status.error { border-color:#d6a99b; background:#fff8f4; color:#8d4836; }
 .app-status .button { flex:none; font-size:12px; }
-.apartment-card { min-height:280px; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:16px; background:var(--card); box-shadow:var(--shadow); overflow:hidden; transition:.18s ease; }
+.apartment-card { height:360px; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:16px; background:var(--card); box-shadow:var(--shadow); overflow:hidden; transition:.18s ease; }
 .apartment-card:hover { transform:translateY(-3px); box-shadow:0 20px 44px rgba(54,48,35,.12); }
 .card-top { display:flex; justify-content:space-between; align-items:center; min-height:54px; padding:12px 14px 8px 18px; }
 .card-tools { display:flex; align-items:center; gap:5px; }
@@ -75,13 +75,13 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .favorite-button svg { width:19px; fill:transparent; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; }
 .favorite-button.active { color:#b65f43; background:#f7ece6; }
 .favorite-button.active svg { fill:currentColor; }
-.card-content { flex:1; padding:4px 18px 16px; }
+.card-content { flex:1; min-height:0; overflow-y:auto; padding:4px 18px 16px; }
 .listing-title { margin:0 0 6px; font:700 21px/1.2 var(--font-family); }
 .listing-location { margin:0 0 18px; color:var(--muted); font-size:13px; }
 .card-meta { display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding-bottom:13px; border-bottom:1px solid #ebe7dc; }
 .listing-price { color:var(--green); font-size:17px; }
 .listing-domain { max-width:120px; color:#99988f; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.listing-notes { min-height:39px; margin:12px 0 0; color:#686b62; font-size:12px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.listing-notes { margin:12px 0 0; color:#686b62; font-size:12px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
 .card-actions { display:grid; grid-template-columns:1fr auto auto 34px; align-items:center; min-height:53px; border-top:1px solid #ebe7dc; }
 .card-actions [hidden] { display:none; }
 .view-button,.open-link,.delete-button,.map-button { height:52px; border:0; background:transparent; }
